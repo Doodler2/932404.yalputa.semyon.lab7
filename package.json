@@ -1,17 +1,12 @@
 {
-  "name": "932404.yalputa.semyon.lab5-main",
+  "name": "album-photos",
   "version": "1.0.0",
-  "description": "Учебный проект по веб-технологиям. Вариант 14. Автор: Ялпута Семён.",
-  "main": "script.js",
-  "scripts": {
-  "start": "node server.js"
-},
-  "keywords": [],
-  "author": "",
+  "private": true,
   "license": "ISC",
-  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
   "dependencies": {
-    "better-sqlite3": "^13.2.0",
     "express": "^5.3.0"
   }
 }
