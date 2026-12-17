@@ -6,13 +6,6 @@
 
 **Предметная область** — организация фотографий по альбомам. Приложение хранит сведения о фотографиях в SQLite. Через HTTP API можно добавлять записи, просматривать альбомы, менять порядок показа и удалять фотографии. Сервер сохраняет имя файла и подпись. Загрузка самих изображений в проекте не предусмотрена.
 
-### Запуск
-
-1. Установите Node.js с npm и встроенным модулем `node:sqlite`. Подходит Node.js 26.
-2. Откройте PowerShell в папке `lab7`. Если папки `node_modules` нет, выполните `npm.cmd ci`.
-3. Выполните `npm.cmd start` и откройте [все фотографии](http://127.0.0.1:3001/api/photos) или [альбом № 2](http://127.0.0.1:3001/api/photos?album_id=2).
-4. Сервер возвращает JSON. Для пустого списка ответом будет `[]`. Отдельной HTML-страницы нет. Для остановки нажмите **Ctrl+C**.
-
 ## 2. Как реализовано
 
 ### Путь запроса от клиента до базы
@@ -49,94 +42,6 @@ PowerShell отправляет HTTP-запрос в `server.js`. Express опр
 - `req.params.id` — номер фотографии в пути. В `/api/photos/7` это фотография 7.
 - `req.body` — данные из тела запроса. Обработчик `express.json()` преобразует входящий JSON в объект JavaScript.
 - `checkOrder()` — общая проверка для POST и PUT. Если позиция корректна, `next()` передаёт управление обработчику маршрута. Иначе сервер сразу возвращает 400.
-
-### Примеры запросов в PowerShell
-
-Выполняйте блоки по порядку **в одном окне PowerShell**. В примере используется альбом № 2. Если там уже есть записи, выберите свободный номер в переменной `$album`, чтобы при удалении не изменить порядок существующих фотографий.
-
-#### 1. GET — посмотреть все записи и проверить альбом
-
-```powershell
-$url = 'http://127.0.0.1:3001/api/photos'
-$album = 2
-Invoke-RestMethod -Method Get -Uri $url
-Invoke-RestMethod -Method Get -Uri "$($url)?album_id=$album"
-```
-
-Первый запрос возвращает все фотографии, второй — выбранный альбом. Если альбом пуст, PowerShell может ничего не вывести.
-
-#### 2. POST — добавить две фотографии
-
-```powershell
-$bodyA = @{ album_id = $album; filename = 'lake.jpg'; caption = 'Lake'; sort_order = 5 } | ConvertTo-Json
-$a = Invoke-RestMethod -Method Post -Uri $url -ContentType 'application/json' -Body $bodyA
-$a
-
-$bodyB = @{ album_id = $album; filename = 'city.jpg'; caption = 'City'; sort_order = 2 } | ConvertTo-Json
-$b = Invoke-RestMethod -Method Post -Uri $url -ContentType 'application/json' -Body $bodyB
-$b
-```
-
-**Как читать команду**
-
-- `@{ ... }` задаёт поля фотографии. `ConvertTo-Json` преобразует их в JSON.
-- `Invoke-RestMethod` отправляет запрос и преобразует JSON из ответа в объект PowerShell.
-- `-Method Post` задаёт действие, `-Uri` — адрес, `-ContentType` — формат, `-Body` — отправляемые данные.
-- `$a` и `$b` сохраняют ответы. Выражения `$a.id` и `$b.id` дают фактические номера записей, даже если база уже использовалась.
-
-Пример первого ответа с кодом 201, если SQLite назначила номер 1
-
-```json
-{"id":1,"album_id":2,"filename":"lake.jpg","caption":"Lake","sort_order":5}
-```
-
-#### 3. GET — проверить сортировку
-
-```powershell
-$photos = Invoke-RestMethod -Method Get -Uri "$($url)?album_id=$album"
-$photos | Format-Table id, filename, sort_order
-```
-
-Первой будет `city.jpg` с позицией 2, затем `lake.jpg` с позицией 5. Порядок добавления здесь не влияет на результат.
-
-#### 4. PUT — переместить lake.jpg в начало
-
-```powershell
-Invoke-RestMethod -Method Put -Uri "$url/$($a.id)" -ContentType 'application/json' -Body '{"sort_order":0}'
-Invoke-RestMethod -Method Get -Uri "$($url)?album_id=$album"
-```
-
-Сервер вернёт изменённую запись с кодом 200. Теперь первой идёт `lake.jpg` с позицией 0. Позиция `city.jpg` остаётся равной 2.
-
-#### 5. PUT — проверить ошибку 400
-
-```powershell
-'{"sort_order":-1}' | curl.exe -i -X PUT "$url/$($a.id)" -H "Content-Type: application/json" --data-binary "@-"
-```
-
-Ключ `-i` показывает статус и заголовки HTTP. Сервер отклонит отрицательную позицию и оставит прежнее значение 0.
-
-```json
-{"error":"sort_order должен быть целым числом от 0"}
-```
-
-#### 6. DELETE — удалить фотографию и проверить перенумерацию
-
-```powershell
-Invoke-RestMethod -Method Delete -Uri "$url/$($a.id)"
-Invoke-RestMethod -Method Get -Uri "$($url)?album_id=$album"
-```
-
-При успешном удалении сервер вернёт 204 без тела ответа. В тестовом альбоме останется `city.jpg` с позицией 1 вместо 2. Её `id` сохранится.
-
-#### 7. Проверить ошибку 404 и убрать вторую тестовую запись
-
-```powershell
-curl.exe -i -X DELETE "$url/$($a.id)"
-Invoke-RestMethod -Method Delete -Uri "$url/$($b.id)"
-```
-
-Первый запрос повторно удаляет уже отсутствующую запись и получает 404 с телом `{"error":"Фото не найдено"}`. Второй удаляет `city.jpg`. Тестовый альбом снова пуст.
 
 ### Какие SQL-запросы выполняет db.js
 
