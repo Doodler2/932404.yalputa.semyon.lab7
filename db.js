@@ -12,6 +12,7 @@ db.exec(`
   )
 `);
 
+
 function getPhotos(albumId) {
   if (albumId === undefined) {
     return db.prepare('SELECT * FROM photos ORDER BY sort_order ASC, id').all();
