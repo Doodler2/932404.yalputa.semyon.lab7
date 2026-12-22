@@ -42,6 +42,7 @@ app.delete('/api/photos/:id', (req, res) => {
   res.sendStatus(204);
 });
 
+
 app.listen(3001, '127.0.0.1', () => {
   console.log('http://127.0.0.1:3001/api/photos');
 });
